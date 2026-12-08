@@ -3,6 +3,7 @@ import pandas as pd
 from sqlalchemy import create_engine
 from dotenv import load_dotenv
 from google import genai
+from google.genai import types
 import streamlit as st
 
 load_dotenv()
@@ -47,12 +48,32 @@ Return only the SQL query. No explanation, no markdown formatting, no code block
     result_df = pd.read_sql(sql_query, engine)
     return sql_query, result_df
 
+def transcribe_audio(audio_bytes):
+    response = client.models.generate_content(
+        model="gemini-3.5-flash-lite",
+        contents=[
+            types.Part.from_bytes(data=audio_bytes, mime_type="audio/wav"),
+            "Transcribe this audio into plain text, in whichever language is spoken (Bangla or English). Return only the transcribed text, nothing else."
+        ]
+    )
+    return response.text.strip()
+
 st.set_page_config(page_title="Ask AI - Business Insights", page_icon="🤖")
 
 st.title("🤖 Ask AI - Business Insights")
-st.write("Ask any question about your sales data in plain English.")
+st.write("Ask any question about your sales data in plain English or Bangla — by typing or by voice.")
 
-question = st.text_input("Your question:")
+if "question_text" not in st.session_state:
+    st.session_state.question_text = ""
+
+audio_value = st.audio_input("🎤 Or record your question")
+
+if audio_value is not None:
+    with st.spinner("Listening..."):
+        audio_bytes = audio_value.read()
+        st.session_state.question_text = transcribe_audio(audio_bytes)
+
+question = st.text_input("Your question:", key="question_text")
 
 if st.button("Ask") and question:
     with st.spinner("Thinking..."):
