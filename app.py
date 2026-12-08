@@ -59,9 +59,6 @@ if st.button("Ask") and question:
         try:
             sql_query, result_df = ask_question(question)
 
-            st.subheader("Generated SQL query")
-            st.code(sql_query, language="sql")
-
             st.subheader("Result")
 
             if result_df.shape == (1, 1):
@@ -72,6 +69,9 @@ if st.button("Ask") and question:
                 st.dataframe(result_df)
             else:
                 st.dataframe(result_df)
+
+            with st.expander("🔍 Show SQL Query"):
+                st.code(sql_query, language="sql")
 
         except Exception as e:
             st.error(f"Something went wrong: {e}")
